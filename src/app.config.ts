@@ -54,11 +54,24 @@ const server = defineServer({
       res.send("It's time to kick ass and chew bubblegum!");
     });
 
+    const privateRoomCorsOrigin = (process.env.CORS_ORIGIN || "*").trim() || "*";
+
+    // CORS only for private-room lookup (Wasmer-hosted client -> Railway server).
+    app.options("/api/private-room", (_req, res) => {
+      res.setHeader("Access-Control-Allow-Origin", privateRoomCorsOrigin);
+      res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+      res.setHeader("Access-Control-Allow-Headers", "Accept, Content-Type");
+      res.setHeader("Vary", "Origin");
+      res.status(204).end();
+    });
+
     /**
      * Resolve a private room code to its room id. The client uses this before
      * calling `joinById`; the room itself validates the code again in onAuth.
      */
     app.get("/api/private-room", async (req, res) => {
+      res.setHeader("Access-Control-Allow-Origin", privateRoomCorsOrigin);
+      res.setHeader("Vary", "Origin");
       const rawCode =
         typeof req.query.code === "string" ? req.query.code : "";
 

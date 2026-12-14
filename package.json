@@ -14,7 +14,9 @@
     "clean": "rimraf dist",
     "test": "mocha -r tsx test/**.test.ts --exit --timeout 15000",
     "dev": "vite",
-    "build:client": "vite build --mode client"
+    "build:client": "vite build --mode client",
+    "build:server": "vite build --config vite.server.config.ts",
+    "start:server": "node dist/server/server.mjs"
   },
   "author": "",
   "license": "UNLICENSED",

@@ -89,11 +89,54 @@ function isPrivateRoomError(value: unknown): value is PrivateRoomError {
   );
 }
 
+type ServerEndpoint = { httpBase: string; wsEndpoint: string };
+
+function readConfiguredServerUrl(): string {
+  const env = (import.meta as unknown as { env?: Record<string, unknown> }).env;
+  const raw = typeof env?.VITE_SERVER_URL === "string" ? env.VITE_SERVER_URL : "";
+  return raw.trim();
+}
+
+/**
+ * Resolve the backend endpoints used by the client.
+ *
+ * When VITE_SERVER_URL is undefined/empty (default), keep same-origin behavior:
+ * HTTP uses relative URLs and WS uses the current page host/protocol.
+ * When defined, both HTTP and WS point at that external server.
+ */
+export function resolveServerEndpoint(
+  configuredUrl: string = readConfiguredServerUrl(),
+  pageLocation: Pick<Location, "protocol" | "host"> | undefined = (globalThis as any).location,
+): ServerEndpoint {
+  const raw = configuredUrl.trim();
+  if (raw) {
+    try {
+      const url = new URL(raw);
+      const wsProtocol =
+        url.protocol === "https:" || url.protocol === "wss:" ? "wss:" : "ws:";
+      const httpProtocol =
+        url.protocol === "https:" || url.protocol === "wss:" ? "https:" : "http:";
+      const httpBase = `${httpProtocol}//${url.host}`;
+      return {
+        // no trailing slash; use it so /api/... joins cleanly.
+        httpBase,
+        wsEndpoint: `${wsProtocol}//${url.host}`,
+      };
+    } catch {
+      // Invalid explicit config: fall back to same-origin default behavior.
+    }
+  }
+
+  const protocol = pageLocation?.protocol === "https:" ? "wss" : "ws";
+  const host = pageLocation?.host ?? "";
+  return {
+    httpBase: "",
+    wsEndpoint: `${protocol}://${host}`,
+  };
+}
+
 function createClient() {
-  const protocol = location.protocol === "https:" ? "wss" : "ws";
-  return new ColyseusSDK<typeof server>(
-    `${protocol}://${location.host}`,
-  );
+  return new ColyseusSDK<typeof server>(resolveServerEndpoint().wsEndpoint);
 }
 
 /**
@@ -216,8 +259,12 @@ export async function resolvePrivateRoom(
 
   let response: Response;
   try {
+    const endpoint = resolveServerEndpoint();
+    const privateRoomUrl = endpoint.httpBase
+      ? new URL(`/api/private-room?code=${encodeURIComponent(code)}`, `${endpoint.httpBase}/`).toString()
+      : `/api/private-room?code=${encodeURIComponent(code)}`;
     response = await fetchImpl(
-      `/api/private-room?code=${encodeURIComponent(code)}`,
+      privateRoomUrl,
       {
         headers: { Accept: "application/json" },
         signal: controller?.signal,
