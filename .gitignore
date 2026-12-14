@@ -1,0 +1,27 @@
+﻿node_modules/
+dist/
+build/
+.colyseus-cloud.json
+.devmode.json
+
+# Environment files / secrets
+.env
+.env.*
+!.env.example
+
+# Logs / temp
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+test-output.txt
+test-result.txt
+*.tmp
+*.temp
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+*.bak
+session-fa483165-7d06-4baf-a435-b50a2e966f5a.md
